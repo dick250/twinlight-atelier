@@ -12,10 +12,10 @@ export function readShotPreset(search) {
 export const SHOT_PRESETS = {
   // Cover: Harbor Dawn mid-game — three ringed, two still hiding.
   1: { screen: 'play', levelIndex: 0, found: [0, 1, 2], timeLeft: 96, score: 475, combo: 3, hintsLeft: 2, frozenAt: 2.4 },
-  // Winter Market finale, half cleared, hint ring pulsing on the next find.
-  2: { screen: 'play', levelIndex: 5, found: [0, 1, 2, 3, 4], timeLeft: 121, score: 1450, combo: 5, hintsLeft: 1, hintOn: 8, frozenAt: 3.1 },
-  // Title screen with the level gallery.
+  // Aurora Fjord finale, half cleared, hint ring pulsing on the next find.
+  2: { screen: 'play', levelIndex: 7, found: [0, 1, 2, 3, 4, 5], timeLeft: 121, score: 1750, combo: 6, hintsLeft: 1, hintOn: 9, frozenAt: 3.1 },
+  // Title screen with the eight-painting gallery.
   3: { screen: 'title', levelIndex: 0, found: [], timeLeft: 0, score: 0, combo: 0, hintsLeft: 3, frozenAt: 1.6 },
-  // Garden Pond, nearly done, clock running low and red.
-  4: { screen: 'play', levelIndex: 4, found: [0, 1, 2, 3, 4, 5, 6], timeLeft: 24, score: 1625, combo: 7, hintsLeft: 0, frozenAt: 4.2 },
+  // Desert Oasis, nearly done, clock running low and red.
+  4: { screen: 'play', levelIndex: 6, found: [0, 1, 2, 3, 4, 5, 6, 7], timeLeft: 24, score: 1925, combo: 8, hintsLeft: 0, frozenAt: 4.2 },
 };

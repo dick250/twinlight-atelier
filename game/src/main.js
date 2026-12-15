@@ -3,7 +3,7 @@
 // where the twin quietly disagrees with the original, against the clock.
 import {
   STAGE_W, STAGE_H, PANEL_W, PANEL_H, PANEL_Y, PANEL_LEFT_X, PANEL_RIGHT_X,
-  LEVELS, SAVE_KEY, INK, PAPER, GOLD, GOLD_DEEP, TEAL, ROSE, CREAM_TEXT,
+  LEVELS, DIFFICULTIES, SAVE_KEY, INK, PAPER, GOLD, GOLD_DEEP, TEAL, ROSE, CREAM_TEXT,
   HIT_RADIUS_MIN, WRONG_TIME_PENALTY, HINTS_PER_LEVEL, HINT_SCORE_COST,
   HINT_PULSE_SECONDS, BASE_FIND_SCORE, COMBO_STEP_SCORE, TIME_BONUS_PER_SECOND,
   clamp, easeOutBack, easeOutCubic,
@@ -34,6 +34,7 @@ const game = {
   particles: [], popups: [], wrongMarks: [],
   shakeUntil: 0, lastTickSecond: -1,
   reticle: { panel: 1, x: PANEL_W / 2, y: PANEL_H / 2, visible: false },
+  mouse: null, lensOn: true, daily: false,
   save: loadSave(),
   startedAt: performance.now(),
   completeInfo: null,
@@ -42,9 +43,9 @@ const game = {
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return { unlocked: 1, stars: {}, best: {}, ...JSON.parse(raw) };
+    if (raw) return { unlocked: 1, stars: {}, best: {}, difficulty: 'normal', dailyDone: '', ...JSON.parse(raw) };
   } catch (err) { /* private mode etc. — play without saving */ }
-  return { unlocked: 1, stars: {}, best: {} };
+  return { unlocked: 1, stars: {}, best: {}, difficulty: 'normal', dailyDone: '' };
 }
 function persistSave() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(game.save)); } catch (err) { /* ignore */ }
@@ -55,18 +56,38 @@ function nowSeconds() {
 }
 
 // ------------------------------------------------------------ level flow
-export function startLevel(index) {
+function difficulty() {
+  return DIFFICULTIES.find((d) => d.id === game.save.difficulty) || DIFFICULTIES[1];
+}
+export function startLevel(index, overrideLevel = null) {
   game.levelIndex = clamp(index, 0, LEVELS.length - 1);
-  const level = LEVELS[game.levelIndex];
+  const level = overrideLevel || LEVELS[game.levelIndex];
+  const diff = difficulty();
+  game.daily = !!overrideLevel;
   game.built = buildLevel(level);
-  game.timeLeft = level.seconds;
-  game.timeTotal = level.seconds;
-  game.score = 0; game.combo = 0; game.bestCombo = 0; game.wrongs = 0;
-  game.hintsLeft = HINTS_PER_LEVEL; game.hint = null;
+  game.built.level = level;
+  game.timeLeft = Math.round(level.seconds * diff.timeMul);
+  game.timeTotal = game.timeLeft;
+  game.score = 0; game.combo = 0; game.bestCombo = 0; game.wrongs = 0; game.clicks = 0;
+  game.hintsLeft = diff.hints; game.hint = null;
   game.particles = []; game.popups = []; game.wrongMarks = [];
   game.paused = false; game.screen = 'play'; game.lastTickSecond = -1;
   game.reticle = { panel: 1, x: PANEL_W / 2, y: PANEL_H / 2, visible: false };
-  say(`${level.name} — ${level.diffs} differences are hiding. Click either painting!`, 4);
+  say(`${level.name} (${diff.name}) — ${level.diffs} differences are hiding. Click either painting!`, 4);
+}
+// One fresh painting a day: the date seeds both the scene choice and
+// the composition, so everyone who visits today hunts the same twin.
+export function startDaily() {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  let seed = 0;
+  for (const ch of stamp) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const base = LEVELS[seed % LEVELS.length];
+  const level = {
+    ...base, id: 'daily', name: `Daily Twin · ${base.name}`,
+    sub: `Daily challenge · ${stamp}`, diffs: 8, seconds: 180, seed: seed % 90000 + 1000,
+  };
+  startLevel(LEVELS.indexOf(base), level);
 }
 function remainingCount() { return game.built.diffs.filter((d) => !d.found).length; }
 function say(text, seconds = 2.6) { game.message = text; game.messageUntil = nowSeconds() + seconds; }
@@ -78,12 +99,20 @@ function completeLevel() {
   const frac = game.timeLeft / game.timeTotal;
   const stars = frac > 0.32 && game.wrongs <= 2 ? 3 : frac > 0.14 ? 2 : 1;
   const id = LEVELS[game.levelIndex].id;
-  game.save.stars[id] = Math.max(game.save.stars[id] || 0, stars);
-  game.save.best[id] = Math.max(game.save.best[id] || 0, game.score);
-  game.save.unlocked = Math.max(game.save.unlocked, Math.min(LEVELS.length, game.levelIndex + 2));
+  if (game.daily) {
+    const now = new Date();
+    game.save.dailyDone = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    game.save.best.daily = Math.max(game.save.best.daily || 0, game.score);
+  } else {
+    game.save.stars[id] = Math.max(game.save.stars[id] || 0, stars);
+    game.save.best[id] = Math.max(game.save.best[id] || 0, game.score);
+    game.save.unlocked = Math.max(game.save.unlocked, Math.min(LEVELS.length, game.levelIndex + 2));
+  }
   persistSave();
-  game.completeInfo = { stars, timeBonus, timeLeft: Math.ceil(game.timeLeft) };
-  game.screen = game.levelIndex === LEVELS.length - 1 ? 'win' : 'complete';
+  const accuracy = game.clicks ? Math.round(((game.clicks - game.wrongs) / game.clicks) * 100) : 100;
+  const grade = stars === 3 && game.wrongs === 0 ? 'S' : stars === 3 ? 'A' : stars === 2 ? 'B' : 'C';
+  game.completeInfo = { stars, timeBonus, timeLeft: Math.ceil(game.timeLeft), accuracy, grade };
+  game.screen = !game.daily && game.levelIndex === LEVELS.length - 1 ? 'win' : 'complete';
   if (game.screen === 'win') sfx.playWin(); else sfx.playLevelComplete();
   burstConfetti();
 }
@@ -111,21 +140,22 @@ export function markAt(panel, x, y) {
     return;
   }
   // Wrong guess: time penalty, combo reset, red X where they clicked.
-  game.wrongs += 1;
+  game.wrongs += 1; game.clicks += 1;
   game.combo = 0;
-  game.timeLeft = Math.max(0, game.timeLeft - WRONG_TIME_PENALTY);
+  const penalty = difficulty().wrongPenalty;
+  game.timeLeft = Math.max(0, game.timeLeft - penalty);
   game.shakeUntil = nowSeconds() + 0.32;
   game.wrongMarks.push({ panel, x, y, at: nowSeconds() });
-  say(`Not there! −${WRONG_TIME_PENALTY}s`, 1.8);
+  say(`Not there! −${penalty}s`, 1.8);
   sfx.playWrong();
   if (game.timeLeft <= 0) gameOver();
 }
 function findDifference(diff) {
   diff.found = true;
   diff.foundAt = nowSeconds();
-  game.combo += 1;
+  game.combo += 1; game.clicks += 1;
   game.bestCombo = Math.max(game.bestCombo, game.combo);
-  const gained = BASE_FIND_SCORE + (game.combo - 1) * COMBO_STEP_SCORE;
+  const gained = (BASE_FIND_SCORE + (game.combo - 1) * COMBO_STEP_SCORE) * difficulty().scoreMul;
   game.score += gained;
   if (game.hint && game.hint.diffId === diff.id) game.hint = null;
   for (const panel of [0, 1]) {
@@ -364,13 +394,13 @@ function drawReticle(t) {
 
 // ------------------------------------------------------------ HUD
 function drawHud(t) {
-  const level = LEVELS[game.levelIndex];
+  const level = (game.built && game.built.level) || LEVELS[game.levelIndex];
   const left = remainingCount();
   const found = game.built.diffs.length - left;
   // Left: level identity.
   text('TWINLIGHT ATELIER', 30, 34, 17, GOLD, 'left', UI_FONT, 800);
   text(`${level.name}`, 30, 66, 31, CREAM_TEXT, 'left', DISPLAY_FONT, 700);
-  text(level.sub, 30, 90, 15, '#b8bdd6', 'left', UI_FONT, 600);
+  text(`${level.sub} · ${difficulty().name}`, 30, 90, 15, '#b8bdd6', 'left', UI_FONT, 600);
   // Centre: the big remaining counter + pips. This is the number
   // the whole game revolves around, so it shouts.
   const cx = STAGE_W / 2;
@@ -412,9 +442,11 @@ function drawHud(t) {
 }
 function drawBottomBar(t) {
   const y = 622;
-  const msg = t < game.messageUntil ? game.message : 'Click a difference in either painting · H hint · P pause · R restart';
+  const msg = t < game.messageUntil ? game.message : 'Click a difference in either painting · H hint · L lens · P pause · R restart';
   text(msg, 30, y + 24, 19, t < game.messageUntil ? PAPER : '#9aa0b8', 'left', UI_FONT, 600);
-  text('Wrong click −5s', 30, y + 56, 15, '#7c82a0', 'left', UI_FONT, 600);
+  text(`Wrong click −${difficulty().wrongPenalty}s · hover a painting to magnify`, 30, y + 56, 15, '#7c82a0', 'left', UI_FONT, 600);
+  drawButton('lens', 700, y + 2, 118, 46, game.lensOn ? '⌕ Lens on' : '⌕ Lens off',
+    () => { game.lensOn = !game.lensOn; sfx.playClick(); }, { size: 16 });
   drawButton('hint', 830, y + 2, 196, 46,
     `Hint (${game.hintsLeft}) · H`, useHint, { primary: game.hintsLeft > 0, disabled: game.hintsLeft <= 0, size: 20 });
   drawButton('pause', 1040, y + 2, 96, 46, game.paused ? '▶ Resume' : '❚❚ Pause', togglePause, { size: 17 });
@@ -424,6 +456,43 @@ function drawBottomBar(t) {
 }
 
 // ------------------------------------------------------------ screens
+// Magnifying lens: hover either painting and a brass-rimmed circle
+// shows that patch at 1.9x. It repaints the scene clipped to the
+// circle, so rings and hint pulses magnify too.
+function drawLens(t) {
+  if (!game.lensOn || !game.mouse || game.paused) return;
+  const hit = panelAt(game.mouse);
+  if (!hit) return;
+  const R = 104, ZOOM = 1.9;
+  const cx = game.mouse.x, cy = game.mouse.y;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f1426'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(cx, cy); ctx.scale(ZOOM, ZOOM); ctx.translate(-hit.x, -hit.y);
+  paintScene(ctx, game.built, hit.panel === 0 ? game.built.left : game.built.right, t);
+  drawHintPulse(hit.panel, t);
+  for (const d of game.built.diffs) if (d.found) drawFoundRing(hit.panel, d, t);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R - 5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(253,246,227,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  // Handle + crosshair so it reads as a tool, not a bubble.
+  const hx = cx + R * 0.72, hy = cy + R * 0.72;
+  ctx.strokeStyle = GOLD_DEEP; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 34, hy + 34); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 13, cy); ctx.lineTo(cx - 4, cy);
+  ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 13, cy);
+  ctx.moveTo(cx, cy - 13); ctx.lineTo(cx, cy - 4);
+  ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 13);
+  ctx.stroke();
+}
 function drawPlayScreen(t) {
   const shake = t < game.shakeUntil ? Math.sin(t * 90) * 5 * (game.shakeUntil - t) * 3 : 0;
   ctx.save(); ctx.translate(shake, 0);
@@ -432,6 +501,7 @@ function drawPlayScreen(t) {
   ctx.restore();
   drawHud(t);
   drawBottomBar(t);
+  drawLens(t);
   if (game.paused) drawOverlayCard(t, 'Paused', 'The paintings wait for you.', [
     { label: '▶ Resume', primary: true, fn: togglePause },
     { label: '↻ Restart level', fn: () => startLevel(game.levelIndex) },
@@ -479,9 +549,12 @@ function drawCompleteScreen(t) {
   drawOverlayCard(t,
     isWin ? 'Gallery Complete!' : 'Painting Restored!',
     isWin ? `Every twin unmasked. Total score ${game.totalScore}.`
-      : `${LEVELS[game.levelIndex].name} — all ${game.built.diffs.length} differences ringed.`,
+      : `${game.built.level.name} — all ${game.built.diffs.length} differences ringed.`,
     isWin ? [
       { label: '↻ Play again from Level 1', primary: true, fn: () => { game.totalScore = 0; startLevel(0); } },
+      { label: '☰ Level menu', fn: () => { game.screen = 'title'; } },
+    ] : game.daily ? [
+      { label: '☀ Replay today\'s Daily Twin', primary: true, fn: () => startDaily() },
       { label: '☰ Level menu', fn: () => { game.screen = 'title'; } },
     ] : [
       { label: `▶ Next: ${LEVELS[game.levelIndex + 1].name}`, primary: true, fn: () => startLevel(game.levelIndex + 1) },
@@ -489,10 +562,12 @@ function drawCompleteScreen(t) {
       { label: '☰ Level menu', fn: () => { game.screen = 'title'; } },
     ],
     (x, cy, w) => {
-      drawStars(STAGE_W / 2, cy + 30, info.stars, 1.15);
-      text(`Time left ${info.timeLeft}s  ·  time bonus +${info.timeBonus}`, STAGE_W / 2, cy + 82, 19, PAPER, 'center', UI_FONT, 700);
-      text(`Level score ${game.score}   ·   best combo ×${game.bestCombo}   ·   wrong clicks ${game.wrongs}`,
-        STAGE_W / 2, cy + 112, 17, '#b8bdd6', 'center', UI_FONT, 600);
+      drawStars(STAGE_W / 2 - 56, cy + 30, info.stars, 1.15);
+      text(info.grade || 'C', STAGE_W / 2 + 128, cy + 30, 54, GOLD, 'center', DISPLAY_FONT, 900);
+      text('GRADE', STAGE_W / 2 + 128, cy + 64, 12, '#b8bdd6', 'center', UI_FONT, 800);
+      text(`Time left ${info.timeLeft}s  ·  time bonus +${info.timeBonus}  ·  accuracy ${info.accuracy ?? 100}%`, STAGE_W / 2, cy + 92, 19, PAPER, 'center', UI_FONT, 700);
+      text(`Level score ${game.score}   ·   best combo ×${game.bestCombo}   ·   wrong clicks ${game.wrongs}   ·   ${difficulty().name}`,
+        STAGE_W / 2, cy + 118, 17, '#b8bdd6', 'center', UI_FONT, 600);
       return cy + 142;
     });
 }
@@ -513,16 +588,17 @@ function drawOverScreen(t) {
     });
 }
 function drawTitleScreen(t) {
-  text('TWINLIGHT ATELIER', STAGE_W / 2, 58, 58, CREAM_TEXT, 'center', DISPLAY_FONT, 700);
-  text('Six paintings. Each twin hides a handful of quiet lies. Ring them all before the light runs out.',
-    STAGE_W / 2, 98, 19, '#b8bdd6', 'center', UI_FONT, 600);
+  text('TWINLIGHT ATELIER', STAGE_W / 2, 50, 54, CREAM_TEXT, 'center', DISPLAY_FONT, 700);
+  text('Eight paintings. Each twin hides a handful of quiet lies. Ring them all before the light runs out.',
+    STAGE_W / 2, 88, 19, '#b8bdd6', 'center', UI_FONT, 600);
   // Live preview: the harbor pair with three rings already placed.
   const savedY = PANEL_Y;
   drawPreviewPanels(t);
   void savedY;
-  // Level gallery cards.
+  // Level gallery cards: two rows of four.
   LEVELS.forEach((level, i) => {
-    const x = 22 + i * 208, y = 492, w = 196, h = 128;
+    const col = i % 4, row = Math.floor(i / 4);
+    const x = 66 + col * 292, y = 448 + row * 104, w = 276, h = 94;
     const locked = i + 1 > game.save.unlocked && !shot;
     const hover = buttons.add(`level-${i}`, x, y, w, h, () => { sfx.ensureAudio(); sfx.playClick(); startLevel(i); }, { disabled: locked });
     ctx.save();
@@ -531,30 +607,42 @@ function drawTitleScreen(t) {
     ctx.restore();
     rrectPath(x, y, w, h, 18);
     ctx.strokeStyle = locked ? 'rgba(246,236,217,0.18)' : GOLD; ctx.lineWidth = hover ? 3 : 1.8; ctx.stroke();
-    text(`LEVEL ${i + 1}`, x + w / 2, y + 24, 13, GOLD, 'center', UI_FONT, 800);
-    text(level.name, x + w / 2, y + 52, 21, locked ? '#7c82a0' : CREAM_TEXT, 'center', DISPLAY_FONT, 700);
+    text(`LEVEL ${i + 1}`, x + 18, y + 22, 13, GOLD, 'left', UI_FONT, 800);
+    drawStars(x + w - 52, y + 22, locked ? 0 : (game.save.stars[level.id] || 0), 0.42);
+    text(level.name, x + 18, y + 50, 22, locked ? '#7c82a0' : CREAM_TEXT, 'left', DISPLAY_FONT, 700);
     if (locked) {
-      text('locked', x + w / 2, y + 86, 16, '#7c82a0', 'center', UI_FONT, 700);
+      text('🔒 locked — clear the painting before it', x + 18, y + 76, 14.5, '#7c82a0', 'left', UI_FONT, 600);
     } else {
-      text(`${level.diffs} differences · ${Math.floor(level.seconds / 60)}:${String(level.seconds % 60).padStart(2, '0')}`,
-        x + w / 2, y + 80, 15, '#b8bdd6', 'center', UI_FONT, 600);
-      drawStars(x + w / 2, y + 106, game.save.stars[level.id] || 0, 0.52);
+      const secs = Math.round(level.seconds * difficulty().timeMul);
+      text(`${level.diffs} differences · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${game.save.best[level.id] ? ` · best ${game.save.best[level.id]}` : ''}`,
+        x + 18, y + 76, 14.5, '#b8bdd6', 'left', UI_FONT, 600);
     }
   });
-  text('How to play: click either painting where they disagree · wrong click −5s · H hint · P pause · R restart · M mute · arrows + Enter = keyboard',
-    STAGE_W / 2, 652, 15.5, '#9aa0b8', 'center', UI_FONT, 600);
-  drawButton('play-first', STAGE_W / 2 - 170, 668, 340, 42,
+  // Difficulty picker + daily challenge + continue, one row.
+  DIFFICULTIES.forEach((d, i) => {
+    const active = game.save.difficulty === d.id;
+    drawButton(`diff-${d.id}`, 66 + i * 148, 664, 138, 40, `${active ? '● ' : ''}${d.name}`,
+      () => { game.save.difficulty = d.id; persistSave(); sfx.ensureAudio(); sfx.playClick(); },
+      { primary: active, size: 16 });
+  });
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  const dailyDone = game.save.dailyDone === stamp;
+  drawButton('daily', 522, 664, 252, 40,
+    dailyDone ? `✓ Daily done · best ${game.save.best.daily || 0}` : '☀ Daily Twin challenge',
+    () => { sfx.ensureAudio(); startDaily(); }, { size: 16 });
+  drawButton('play-first', 790, 664, 424, 40,
     game.save.unlocked > 1 ? `▶ Continue at Level ${Math.min(game.save.unlocked, LEVELS.length)}` : '▶ Start with Harbor Dawn',
     () => { sfx.ensureAudio(); startLevel(Math.min(game.save.unlocked, LEVELS.length) - 1); },
-    { primary: true, size: 18 });
+    { primary: true, size: 17 });
 }
 function drawPreviewPanels(t) {
   if (!game.built) game.built = buildLevel(LEVELS[0]);
   const preview = game.built.level.id === 'harbor' ? game.built : buildLevel(LEVELS[0]);
   const keep = game.built;
   game.built = preview;
-  const scale = 0.66, w = PANEL_W * scale;
-  const y0 = 122;
+  const scale = 0.52, w = PANEL_W * scale;
+  const y0 = 106;
   // Temporarily paint at title position by translating the whole stage.
   ctx.save(); ctx.translate(0, y0 - PANEL_Y);
   const ringed = preview.diffs.slice(0, 3);
@@ -565,7 +653,8 @@ function drawPreviewPanels(t) {
   ringed.forEach((d, i) => { d.found = wasFound[i]; });
   ctx.restore();
   game.built = keep;
-  text('spot the rings — then find the rest', STAGE_W / 2, y0 + PANEL_H * scale + 24, 16, '#7c82a0', 'center', UI_FONT, 600);
+  text('Click either painting where they disagree · hover to magnify · H hint · L lens · P pause · R restart · arrows + Enter = keyboard',
+    STAGE_W / 2, y0 + PANEL_H * scale + 30, 15.5, '#9aa0b8', 'center', UI_FONT, 600);
 }
 
 // ------------------------------------------------------------ update + loop
@@ -606,6 +695,7 @@ function panelAt(p) {
 }
 bindInput(canvas, {
   onMove(p) {
+    game.mouse = p;
     const overButton = buttons.updateHover(p);
     canvas.style.cursor = overButton ? 'pointer' : (p && panelAt(p) && game.screen === 'play' ? 'crosshair' : 'default');
   },
@@ -641,6 +731,7 @@ bindInput(canvas, {
     else if (action === 'switchPanel') { game.reticle.visible = true; game.reticle.panel = 1 - game.reticle.panel; }
     else if (action === 'mark') { game.reticle.visible = true; markAt(game.reticle.panel, game.reticle.x, game.reticle.y); }
     else if (action === 'hint') useHint();
+    else if (action === 'lens') { game.lensOn = !game.lensOn; say(game.lensOn ? 'Lens on — hover to magnify' : 'Lens off', 1.4); }
     else if (action === 'pause') togglePause();
     else if (action === 'restart') startLevel(game.levelIndex);
   },

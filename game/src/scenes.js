@@ -307,9 +307,86 @@ function buildMarket(rng) {
   return { sky: ['#1d3557', '#355070', '#6d597a'], ground: { y: 392, c: '#e8eef7', c2: '#c9d6ea' }, els };
 }
 
+// ---------------------------------------------------------------- Desert Oasis
+function buildOasis(rng) {
+  const els = [];
+  els.push(el('sun', 96, 84, 1.25, { c: '#ffd166', c2: '#ff9e5e', layer: 0 }));
+  els.push(...clouds(rng, 3, '#fff3e0', 80));
+  els.push(...birds(rng, 4, '#7f5539', 120));
+  els.push(el('bird', 420, 70, 1.0, { c: '#7f5539', layer: 2, seed: 21, mut: 'remove', r: 30, label: 'the desert bird' }));
+  // Dunes rolling behind the water.
+  els.push(el('hill', 90, 330, 1.7, { c: '#e9c46a', layer: 1 }));
+  els.push(el('hill', 520, 322, 1.45, { c: '#f4a261', layer: 1, flip: -1 }));
+  els.push(el('hill', 310, 356, 1.9, { c: '#e76f51', layer: 1 }));
+  // Palms leaning over the pool.
+  els.push(el('palm', 84, 336, 1.3, { c: '#2d6a4f', c2: '#40916c', layer: 5, seed: 4, pat: 1, mut: 'pattern', r: 48, label: 'the date cluster' }));
+  els.push(el('palm', 500, 330, 1.15, { c: '#40916c', c2: '#74c69d', layer: 5, seed: 9, flip: -1, pat: 0 }));
+  els.push(el('palm', 188, 352, 0.85, { c: '#2d6a4f', c2: '#588157', layer: 4, seed: 14, mut: 'resize', alt: 1.5, r: 42, label: 'the young palm' }));
+  // Caravan resting at the water's edge.
+  els.push(el('camel', 392, 404, 1.05, { c: '#d9a05b', c2: '#bc4749', layer: 7, seed: 6, mut: 'recolor2', alt: '#2a9d8f', r: 46, label: "the camel's blanket" }));
+  els.push(el('camel', 150, 440, 0.8, { c: '#c98f4e', c2: '#6a4c93', layer: 7, seed: 11, flip: -1, mut: 'flip', r: 40, label: 'the second camel' }));
+  els.push(el('tent', 300, 368, 0.95, { c: '#f4f1de', c2: '#e4572e', layer: 5, mut: 'pattern', pat: 0, r: 44, label: 'the caravan tent window' }));
+  // Cacti, rocks and camp clutter.
+  els.push(el('cactus', 548, 420, 1.1, { c: '#2d6a4f', c2: '#f4a6c0', layer: 7, pat: 1, mut: 'pattern', r: 40, label: 'the cactus bloom' }));
+  els.push(el('cactus', 44, 452, 0.85, { c: '#40916c', c2: '#ffd166', layer: 7, flip: -1, pat: 0 }));
+  els.push(el('cactus', 478, 468, 0.7, { c: '#386641', c2: '#f4a6c0', layer: 8, mut: 'add', addOnly: true, r: 32, label: 'the baby cactus' }));
+  els.push(el('crate', 248, 430, 0.95, { c: '#b08968', layer: 7, mut: 'move', dx: 44, dy: 12, r: 34, label: 'the supply crate' }));
+  els.push(el('barrel', 332, 438, 0.9, { c: '#7f5539', c2: '#5e3d27', layer: 7, mut: 'remove', r: 30, label: 'the water barrel' }));
+  els.push(el('lantern', 282, 402, 0.9, { c: '#ffd166', layer: 8, mut: 'recolor', alt: '#7fe7dc', r: 30, label: 'the camp lantern' }));
+  els.push(el('flag', 300, 292, 0.95, { c: '#e4572e', layer: 6, mut: 'recolor', alt: '#ffd166', r: 32, label: 'the tent flag' }));
+  els.push(el('fox', 470, 478, 0.85, { c: '#f4845f', c2: '#fdf6e3', layer: 8, mut: 'add', addOnly: true, r: 32, label: 'the desert fox' }));
+  els.push(el('duck', 196, 470, 0.8, { c: '#fdf6e3', c2: '#f2b544', layer: 8, mut: 'remove', r: 30, label: 'the oasis duck' }));
+  els.push(el('lily', 128, 486, 0.9, { c: '#40916c', layer: 7, seed: 31, pat: 1, mut: 'pattern', r: 32, label: 'the pool lily' }));
+  els.push(el('lotus', 252, 492, 0.85, { c: '#f4a6c0', layer: 8, mut: 'recolor', alt: '#fdf6e3', r: 30, label: 'the oasis lotus' }));
+  scatter(rng, 12, 20, 580, 400, 490).forEach(([x, y], i) =>
+    els.push(el('rock', x, y, rngRange(rng, 0.4, 0.85), { c: '#c98f4e', layer: 5, seed: i + 70 })));
+  els.push(...grassTufts(rng, 16, 16, 584, 396, 452, '#a3b18a'));
+  els.push(...flowers(rng, 10, 30, 570, 420, 470, ['#e4572e', '#f4a6c0', '#ffd166']));
+  return {
+    sky: ['#ffe5b4', '#ffb703', '#fb8500'], ground: { y: 348, c: '#f2cc8f', c2: '#e9c46a' },
+    pond: { x: 180, y: 482, rx: 150, ry: 30, c: '#48cae4', c2: '#0096c7' }, els,
+  };
+}
+
+// ---------------------------------------------------------------- Aurora Fjord
+function buildAurora(rng) {
+  const els = [];
+  els.push(...stars(rng, 80, 300));
+  els.push(el('aurora', 300, 96, 1.05, { layer: 0, seed: 3, pat: 0, mut: 'pattern', r: 52, label: 'the aurora colour' }));
+  els.push(el('moon', 536, 66, 0.9, { c: '#fdf6e3', c2: '#e8dcc0', layer: 1, pat: 0, mut: 'pattern', r: 36, label: 'the fjord moon' }));
+  els.push(el('comet', 150, 130, 0.8, { c: '#a8dadc', layer: 1, mut: 'move', dx: 58, dy: 24, r: 34, label: 'the fjord comet' }));
+  // Snowy headlands either side of the water.
+  els.push(el('hill', 60, 360, 1.6, { c: '#355070', layer: 1 }));
+  els.push(el('hill', 548, 352, 1.5, { c: '#2b2d5c', layer: 1, flip: -1 }));
+  for (let i = 0; i < 6; i++) els.push(el('pine', 24 + i * 44, 338, rngRange(rng, 0.95, 1.3), { c: '#14213d', layer: 2, seed: i + 80 }));
+  for (let i = 0; i < 5; i++) els.push(el('pine', 428 + i * 40, 330, rngRange(rng, 0.9, 1.25), { c: '#1d3557', layer: 2, seed: i + 90 }));
+  els.push(el('pine', 566, 402, 1.35, { c: '#1b4332', layer: 5, seed: 97, mut: 'resize', alt: 0.7, r: 42, label: 'the shore pine' }));
+  // Cabins and the igloo on the ice.
+  els.push(el('house', 128, 366, 0.95, { c: '#5e503f', c2: '#e8eaf6', layer: 4, seed: 41, pat: 1, mut: 'pattern', r: 44, label: 'the cabin windows' }));
+  els.push(el('house', 486, 360, 0.85, { c: '#6d597a', c2: '#e8eaf6', layer: 4, seed: 47, pat: 1 }));
+  els.push(el('igloo', 300, 398, 1.1, { c: '#eef6fb', layer: 6, pat: 1, mut: 'pattern', r: 48, label: 'the igloo lamp' }));
+  els.push(el('snowman', 196, 446, 0.95, { c: '#ffffff', c2: '#bc4749', layer: 7, mut: 'recolor2', alt: '#2a9d8f', r: 38, label: "the snowman's scarf" }));
+  els.push(el('sled', 404, 460, 0.95, { c: '#457b9d', layer: 8, mut: 'move', dx: -46, dy: 8, r: 36, label: 'the ice sled' }));
+  // Boats frozen at the jetty.
+  els.push(el('boat', 108, 468, 0.85, { c: '#bc4749', c2: '#fdf6e3', layer: 7, seed: 51, mut: 'recolor2', alt: '#ffd166', r: 40, label: 'the red boat sail' }));
+  els.push(el('boat', 520, 462, 0.78, { c: '#457b9d', c2: '#f4f1de', layer: 7, seed: 57, flip: -1, mut: 'flip', r: 38, label: 'the blue boat' }));
+  els.push(el('lantern', 240, 438, 0.9, { c: '#ffd166', layer: 8, mut: 'recolor', alt: '#f4a6c0', r: 30, label: 'the ice lantern' }));
+  els.push(el('lantern', 366, 432, 0.85, { c: '#f4845f', layer: 8, mut: 'remove', r: 28, label: 'the second lantern' }));
+  els.push(el('fox', 452, 486, 0.85, { c: '#f4845f', c2: '#fdf6e3', layer: 8, flip: -1, mut: 'flip', r: 32, label: 'the arctic fox' }));
+  els.push(el('owl', 76, 300, 0.85, { c: '#8d6e63', c2: '#fdf6e3', layer: 6, mut: 'remove', r: 30, label: 'the snowy owl' }));
+  els.push(el('gift', 330, 478, 0.8, { c: '#2a9d8f', c2: '#ffd166', layer: 8, mut: 'add', addOnly: true, r: 28, label: 'the left-behind gift' }));
+  els.push(el('stringLights', 300, 262, 1.1, { c: '#ffd166', c2: '#7fe7dc', layer: 4, seed: 18, pat: 0, mut: 'pattern', r: 42, label: 'the jetty lights' }));
+  els.push(...scatter(rng, 36, 8, 592, 10, 480).map(([x, y], i) =>
+    el('snowflake', x, y, rngRange(rng, 0.5, 1.05), { c: '#ffffff', layer: 9, seed: i * 5 })));
+  els.push(...scatter(rng, 18, 16, 584, 430, 492).map(([x, y], i) =>
+    el('wave', x, y, rngRange(rng, 0.6, 1.1), { c: '#a8dadc', layer: 4, seed: i + 30 })));
+  return { sky: ['#0b1026', '#14213d', '#1d3557'], ground: { y: 396, c: '#dcecf7', c2: '#b8d4ea' }, els };
+}
+
 const BUILDERS = {
   harbor: buildHarbor, forest: buildForest, bakery: buildBakery,
   observatory: buildObservatory, pond: buildPond, market: buildMarket,
+  oasis: buildOasis, aurora: buildAurora,
 };
 
 // Build one level: identical base painting, then mutate `diffCount`

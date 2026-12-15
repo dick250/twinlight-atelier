@@ -21,7 +21,7 @@ export const BASE_FIND_SCORE = 100;
 export const COMBO_STEP_SCORE = 25;
 export const TIME_BONUS_PER_SECOND = 4;
 
-// Six paintings, each hiding more differences in denser scenery.
+// Eight paintings, each hiding more differences in denser scenery.
 // `seed` fixes the composition so a level is the same picture every
 // visit — fair to retry, and screenshots stay reproducible.
 export const LEVELS = [
@@ -30,7 +30,17 @@ export const LEVELS = [
   { id: 'bakery',      name: 'Bakery Street',    sub: 'Level 3 · rush hour', diffs: 7,  seconds: 170, seed: 3303 },
   { id: 'observatory', name: 'Observatory Hill', sub: 'Level 4 · starlight', diffs: 8,  seconds: 180, seed: 4404 },
   { id: 'pond',        name: 'Garden Pond',      sub: 'Level 5 · still water', diffs: 9, seconds: 190, seed: 5505 },
-  { id: 'market',      name: 'Winter Market',    sub: 'Level 6 · finale',    diffs: 10, seconds: 210, seed: 6606 },
+  { id: 'market',      name: 'Winter Market',    sub: 'Level 6 · snowfall',  diffs: 10, seconds: 210, seed: 6606 },
+  { id: 'oasis',       name: 'Desert Oasis',     sub: 'Level 7 · mirage',    diffs: 11, seconds: 220, seed: 7707 },
+  { id: 'aurora',      name: 'Aurora Fjord',     sub: 'Level 8 · finale',    diffs: 12, seconds: 240, seed: 8808 },
+];
+
+// Three ways to hang the gallery. Relaxed is for a slow coffee;
+// Expert pays double for every ring but starves you of hints and time.
+export const DIFFICULTIES = [
+  { id: 'relaxed', name: 'Relaxed', timeMul: 1.6, hints: 5, scoreMul: 1, wrongPenalty: 3 },
+  { id: 'normal',  name: 'Normal',  timeMul: 1.0, hints: 3, scoreMul: 1, wrongPenalty: 5 },
+  { id: 'expert',  name: 'Expert',  timeMul: 0.7, hints: 1, scoreMul: 2, wrongPenalty: 10 },
 ];
 
 export const SAVE_KEY = 'twinlight-atelier-save-v1';

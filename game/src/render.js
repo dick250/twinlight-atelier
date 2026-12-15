@@ -919,6 +919,114 @@ const PAINTERS = {
     rrect(ctx, e.x - 4 * s, e.y - 52 * s, 8 * s, 22 * s, 4 * s, '#7f5539');
     rrect(ctx, e.x + 10 * s, e.y - 42 * s, 7 * s, 18 * s, 3.5 * s, '#9c6644');
   },
+
+  // ---------------------------------------------------------- oasis + fjord
+  palm(ctx, e, t) {
+    const s = e.s, sway = Math.sin(t * 1.1 + e.seed) * 4;
+    ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.flip * s, s);
+    softShadow(ctx, 0, 58, 44);
+    ctx.strokeStyle = '#9c6644'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 58); ctx.quadraticCurveTo(14, 6, 34 + sway, -44); ctx.stroke();
+    ctx.strokeStyle = 'rgba(94,61,39,0.55)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      const yy = 44 - i * 20;
+      ctx.beginPath(); ctx.moveTo(2 + i * 5, yy); ctx.lineTo(16 + i * 5, yy - 4); ctx.stroke();
+    }
+    const tx = 34 + sway, ty = -44;
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI * 0.95 + (i / 6) * Math.PI * 1.05;
+      const ex = tx + Math.cos(a) * 58, ey = ty + Math.sin(a) * 34 + 20;
+      ctx.strokeStyle = i % 2 ? e.c : e.c2; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx + Math.cos(a) * 36, ty + Math.sin(a) * 30 - 12, ex, ey); ctx.stroke();
+    }
+    if (e.pat) { // a cluster of dates under the crown
+      [[-8, 8], [2, 13], [11, 7]].forEach(([dx, dy]) => circ(ctx, tx + dx, ty + dy, 6.5, '#e4572e'));
+    }
+    circ(ctx, tx - 6, ty + 5, 7, '#7f5539'); circ(ctx, tx + 7, ty + 6, 6, '#9c6644');
+    ctx.restore();
+  },
+  cactus(ctx, e) {
+    const s = e.s;
+    ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.flip * s, s);
+    softShadow(ctx, 0, 46, 36);
+    rrect(ctx, -13, -52, 26, 98, 13, e.c);
+    rrect(ctx, -34, -30, 17, 44, 8.5, e.c); rrect(ctx, -34, -16, 24, 15, 7, e.c);
+    rrect(ctx, 17, -40, 17, 50, 8.5, e.c); rrect(ctx, 10, -24, 24, 15, 7, e.c);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2.4;
+    [-6, 5].forEach((dx) => { ctx.beginPath(); ctx.moveTo(dx, -44); ctx.lineTo(dx, 38); ctx.stroke(); });
+    if (e.pat) { // desert bloom on top
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ell(ctx, Math.cos(a) * 8, -58 + Math.sin(a) * 5, 7, 4.6, e.c2, a);
+      }
+      circ(ctx, 0, -58, 4.6, '#ffd166');
+    }
+    ctx.restore();
+  },
+  camel(ctx, e, t) {
+    const s = e.s, bob = Math.sin(t * 1.8 + e.seed) * 1.6;
+    ctx.save(); ctx.translate(e.x, e.y + bob); ctx.scale(e.flip * s, s);
+    softShadow(ctx, 0, 46, 52);
+    ctx.strokeStyle = '#b08968'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    [[-30, 18, -34, 44], [-16, 20, -12, 44], [24, 20, 28, 44], [36, 18, 40, 44]]
+      .forEach(([x1, y1, x2, y2]) => line(ctx, x1, y1, x2, y2, '#b08968', 8));
+    ell(ctx, 0, 2, 46, 24, e.c);
+    circ(ctx, -14, -20, 17, e.c); circ(ctx, 16, -20, 17, e.c);
+    // Saddle blanket between the humps — the difference candidate.
+    rrect(ctx, -17, -30, 34, 24, 6, e.c2);
+    ctx.fillStyle = 'rgba(253,246,227,0.85)';
+    for (let i = 0; i < 4; i++) circ(ctx, -11 + i * 7.4, -18, 2.4, 'rgba(253,246,227,0.85)');
+    ctx.strokeStyle = e.c; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(38, -8); ctx.quadraticCurveTo(56, -30, 58, -50); ctx.stroke();
+    ell(ctx, 64, -54, 15, 9, e.c, -0.25);
+    circ(ctx, 60, -57, 2.8, '#1d2438');
+    poly(ctx, [[52, -62], [58, -72], [62, -61]], e.c);
+    line(ctx, -46, -6, -54, 20, '#9c6644', 5);
+    circ(ctx, -54, 24, 5, '#7f5539');
+    ctx.restore();
+  },
+  aurora(ctx, e, t) {
+    // A ribbon of northern light; pat swaps its dominant hue.
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const cols = e.pat ? ['rgba(244,166,192,', 'rgba(127,231,220,'] : ['rgba(127,231,220,', 'rgba(168,218,220,'];
+    for (let band = 0; band < 3; band++) {
+      ctx.beginPath();
+      for (let x = -260; x <= 260; x += 20) {
+        const y = Math.sin((x / 260) * Math.PI * 1.4 + t * 0.35 + band * 0.7 + e.seed) * 26 + band * 22;
+        if (x === -260) ctx.moveTo(e.x + x * e.s, e.y + y * e.s);
+        else ctx.lineTo(e.x + x * e.s, e.y + y * e.s);
+      }
+      for (let x = 260; x >= -260; x -= 20) {
+        const y = Math.sin((x / 260) * Math.PI * 1.4 + t * 0.35 + band * 0.7 + e.seed) * 26 + band * 22 + 44;
+        ctx.lineTo(e.x + x * e.s, e.y + y * e.s);
+      }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, e.y - 30 * e.s, 0, e.y + 90 * e.s);
+      g.addColorStop(0, cols[band % 2] + '0.34)');
+      g.addColorStop(1, cols[band % 2] + '0)');
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.restore();
+  },
+  igloo(ctx, e) {
+    const s = e.s;
+    ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.flip * s, s);
+    softShadow(ctx, 0, 40, 58);
+    ctx.beginPath(); ctx.arc(0, 40, 56, Math.PI, 0); ctx.closePath();
+    ctx.fillStyle = e.c; ctx.fill();
+    ctx.strokeStyle = 'rgba(120,160,200,0.65)'; ctx.lineWidth = 3;
+    [-38, -14, 12].forEach((dy) => {
+      ctx.beginPath(); ctx.arc(0, 40, 56 + dy * 0.4, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    });
+    [-30, 0, 30].forEach((dx) => line(ctx, dx, 40 - Math.sqrt(Math.max(0, 56 * 56 - dx * dx)) + 8, dx, 40, 'rgba(120,160,200,0.5)', 3));
+    // Entrance tunnel; its lamp glow is the difference candidate.
+    rrect(ctx, 26, 8, 40, 34, 14, '#dcecf7');
+    ctx.beginPath(); ctx.arc(46, 42, 15, Math.PI, 0); ctx.closePath();
+    ctx.fillStyle = e.pat ? '#ffd166' : '#355070'; ctx.fill();
+    if (e.pat) glow(ctx, 46, 30, 34, '#ffd166', 0.55);
+    ctx.restore();
+  },
 };
 
 // Paint one panel's scene (caller has translated + clipped to the panel).

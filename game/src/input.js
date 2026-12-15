@@ -48,6 +48,7 @@ const KEY_ACTIONS = {
   p: 'pause', P: 'pause', Escape: 'pause',
   r: 'restart', R: 'restart',
   m: 'mute', M: 'mute',
+  l: 'lens', L: 'lens',
   Tab: 'switchPanel',
 };
 
