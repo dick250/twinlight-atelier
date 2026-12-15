@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/dick250/twinlight-atelier/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/dick250/twinlight-atelier/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 
-Six paintings hang in the atelier, and every one of them has a twin.
+Eight paintings hang in the atelier, and every one of them has a twin.
 The twin looks identical — until you study it. A sail changed colour,
 a buoy vanished, the owl turned its head, the awning lost its stripes.
 Ring every quiet lie before the light runs out.
@@ -17,6 +17,8 @@ Ring every quiet lie before the light runs out.
 4. **Observatory Hill** — 8 differences under the stars
 5. **Garden Pond** — 9 differences on still water
 6. **Winter Market** — 10 differences in the snow
+7. **Desert Oasis** — 11 differences around the caravan pool
+8. **Aurora Fjord** — 12 differences under the northern lights
 
 Differences are recolours, removals, additions, moves, resizes, flips
 and pattern changes, hidden among dozens of similar elements. Every
@@ -29,15 +31,22 @@ same fair picture on every visit.
 - **Click either painting** where the two disagree. A gold ring and a
   burst of sparkles mark the find on both panels; the big counter
   counts down what is left.
-- **Wrong click: −5 seconds** and your combo resets. Finds in a row
+- **Wrong click** costs seconds and resets your combo. Finds in a row
   build a combo worth bonus points.
-- **Hint (H)** — three per level. A shrinking ring closes in on one
-  hiding difference, for 150 points.
+- **Magnifying lens (L)** — hover either painting and a brass-rimmed
+  lens shows that patch at 1.9x, rings and all.
+- **Hint (H)** — a shrinking ring closes in on one hiding difference,
+  for 150 points.
+- **Three difficulties** — Relaxed (more time, five hints), Normal,
+  and Expert (less time, one hint, double points, −10s mistakes).
+- **Daily Twin** — one fresh painting a day, seeded by the date, so
+  everyone who visits today hunts the same twin.
 - **Pause (P / Esc)**, **restart (R)**, **mute (M)**.
 - Keyboard play is real: **arrows / WASD** move a reticle,
   **Tab** switches panel, **Enter / Space** marks.
-- Finish with time to spare for up to three stars; progress, stars
-  and best scores are saved in `localStorage`.
+- Finish with time to spare for up to three stars and an S/A/B/C
+  grade with accuracy; progress, stars, best scores and your
+  difficulty are saved in `localStorage`.
 - All sound effects are synthesised live with WebAudio.
 
 ## Run it
@@ -66,7 +75,7 @@ Deterministic screenshot states are available at `?shot=1` … `?shot=4`
 
 - `game/index.html` — the stage shell
 - `game/src/config.js` — geometry, level table, scoring, seeded RNG
-- `game/src/scenes.js` — the six procedural paintings and difference picking
+- `game/src/scenes.js` — the eight procedural paintings and difference picking
 - `game/src/render.js` — canvas painters for every element kind
 - `game/src/main.js` — game state, screens, HUD, effects
 - `game/src/input.js` — pointer/keyboard plumbing and canvas buttons
