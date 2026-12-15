@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinlight Atelier — spot the difference</title>
+<meta name="description" content="Six procedural paintings, each with a twin hiding quiet differences. Ring them all before the light runs out.">
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #10142a;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  #stage {
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    display: block;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1280" height="720" aria-label="Twinlight Atelier spot-the-difference game"></canvas>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
